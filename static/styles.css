@@ -830,6 +830,12 @@ html, body {
   padding: 0 20px;
   gap: 20px;
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.tabs-header::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-btn {
@@ -1345,7 +1351,7 @@ html, body {
 }
 
 .chat-empty {
-  margin: auto 0;
+  margin: 4px 0 0;
 }
 
 .chat-empty h3 {

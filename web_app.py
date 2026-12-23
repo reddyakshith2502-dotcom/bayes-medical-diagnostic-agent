@@ -131,7 +131,7 @@ async def api_sequential(req: SequentialRequest) -> dict[str, Any]:
 async def api_curve(req: CurveRequest) -> dict[str, Any]:
     default_pcts = [
         0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0,
-        20.0, 25.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 95.0,
+        20.0, 25.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 95.0, 100.0,
     ]
     values = req.prevalence_values if req.prevalence_values else (
         default_pcts if req.is_percentage else [v / 100.0 for v in default_pcts]

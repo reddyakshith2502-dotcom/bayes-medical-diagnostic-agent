@@ -7,13 +7,15 @@ const PRESETS = {
   clinic: { name: "High-Risk Clinic Cohort", sens: 95, spec: 90, prev: 25, result: "positive", pop: 1000 },
 };
 
+const IS_STATIC_HOST = window.location.hostname.endsWith("github.io");
+
 const state = {
   testResult: "positive",
   sequentialResults: ["positive", "positive"],
   sessionId: null,
   sessionApiKey: "",
   envKeyConfigured: false,
-  backendAvailable: true,
+  backendAvailable: !IS_STATIC_HOST,
   lastCalculation: null,
   curvePoints: [],
 };
@@ -117,7 +119,7 @@ function computeLocalDiagnosis(inp) {
 function computeLocalCurve(inp) {
   const sens = Math.min(1, Math.max(0, inp.sensitivity / 100));
   const spec = Math.min(1, Math.max(0, inp.specificity / 100));
-  const pcts = [0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 95];
+  const pcts = [0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 95, 100];
   return pcts.map((p) => {
     const m = _computeMetricsLocal(sens, spec, p / 100);
     return { prevalence: p / 100, prevalence_percent: `${p.toFixed(2)}%`, ppv: m.ppv, ppv_percent: _pctLocal(m.ppv), npv: m.npv, npv_percent: _pctLocal(m.npv) };
@@ -221,6 +223,12 @@ function updateStatusBadge() {
 }
 
 async function checkHealth() {
+  if (IS_STATIC_HOST) {
+    state.backendAvailable = false;
+    state.envKeyConfigured = false;
+    updateStatusBadge();
+    return;
+  }
   try {
     const res = await fetch("/api/health");
     if (!res.ok) throw new Error("Unavailable");
@@ -247,6 +255,16 @@ async function refreshAllCalculations() {
   $("fnrHint").textContent = `FNR ${(100 - inputs.sensitivity).toFixed(1)}%`;
   $("fprHint").textContent = `FPR ${(100 - inputs.specificity).toFixed(1)}%`;
   $("healthyHint").textContent = `P(¬D) ${(100 - inputs.prevalence).toFixed(1)}%`;
+
+  if (!state.backendAvailable) {
+    const localCalc = computeLocalDiagnosis(inputs);
+    state.lastCalculation = localCalc;
+    renderCalculation(localCalc);
+    state.curvePoints = computeLocalCurve(inputs);
+    renderCurve(state.curvePoints, inputs.prevalence);
+    renderSequential(computeLocalSequential(inputs, state.sequentialResults));
+    return;
+  }
 
   try {
     const [calcRes, curveRes, seqRes] = await Promise.all([
