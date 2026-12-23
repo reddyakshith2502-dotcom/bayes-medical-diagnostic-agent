@@ -2,12 +2,10 @@
 
 const PRESETS = {
   rare: { name: "Rare Disease X", sens: 99, spec: 95, prev: 1, result: "positive", pop: 10000 },
-  covid: { name: "COVID-19 (Rapid Antigen)", sens: 80, spec: 99, prev: 2, result: "positive", pop: 10000 },
-  mammogram: { name: "Breast Cancer Screening", sens: 90, spec: 92, prev: 0.8, result: "positive", pop: 10000 },
-  clinic: { name: "Symptomatic Clinic Cohort", sens: 95, spec: 90, prev: 25, result: "positive", pop: 1000 },
+  covid: { name: "COVID-19 Rapid Antigen", sens: 80, spec: 99, prev: 2, result: "positive", pop: 10000 },
+  mammogram: { name: "Screening Mammography", sens: 90, spec: 92, prev: 0.8, result: "positive", pop: 10000 },
+  clinic: { name: "High-Risk Clinic Cohort", sens: 95, spec: 90, prev: 25, result: "positive", pop: 1000 },
 };
-
-const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 56; // 351.858
 
 const state = {
   testResult: "positive",
@@ -20,7 +18,29 @@ const state = {
   curvePoints: [],
 };
 
-/** Exact client-side Bayes engine used automatically on static hosts (e.g. GitHub Pages). */
+const $ = (id) => document.getElementById(id);
+
+function fmtNumber(n) {
+  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  return Number(n).toLocaleString(undefined, { maximumFractionDigits: n < 10 ? 1 : 0 });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+let toastTimer = null;
+function showToast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+}
+
+/* Exact client-side fallback for static hosts (GitHub Pages). */
 function _computeMetricsLocal(sens, spec, prev) {
   const pH = 1 - prev;
   const fnr = 1 - sens;
@@ -119,29 +139,6 @@ function computeLocalSequential(inp, results) {
   return { steps, final_posterior_percent: _pctLocal(prior) };
 }
 
-const $ = (id) => document.getElementById(id);
-
-function fmtNumber(n) {
-  if (n === null || n === undefined || Number.isNaN(n)) return "—";
-  return Number(n).toLocaleString(undefined, { maximumFractionDigits: n < 10 ? 1 : 0 });
-}
-
-function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-let toastTimer = null;
-function showToast(message) {
-  const el = $("toast");
-  el.textContent = message;
-  el.classList.remove("hidden");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
-}
-
-/** Lightweight safe markdown renderer for ADK agent responses. */
 function renderMarkdown(raw) {
   let html = escapeHtml(raw || "");
   html = html.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
@@ -154,25 +151,14 @@ function renderMarkdown(raw) {
   for (const line of lines) {
     const m = line.match(/^\s*[-*]\s+(.*)$/);
     if (m) {
-      if (!inList) {
-        out.push("<ul>");
-        inList = true;
-      }
+      if (!inList) { out.push("<ul>"); inList = true; }
       out.push(`<li>${m[1]}</li>`);
     } else {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
-      }
-      if (line.trim() === "") {
-        out.push("");
-      } else if (line.startsWith("<pre>") || line.startsWith("</pre>")) {
-        out.push(line);
-      } else if (/^#{1,4}\s+/.test(line)) {
-        out.push(`<p><strong>${line.replace(/^#{1,4}\s+/, "")}</strong></p>`);
-      } else {
-        out.push(`<p>${line}</p>`);
-      }
+      if (inList) { out.push("</ul>"); inList = false; }
+      if (line.trim() === "") out.push("");
+      else if (line.startsWith("<pre>") || line.startsWith("</pre>")) out.push(line);
+      else if (/^#{1,4}\s+/.test(line)) out.push(`<p><strong>${line.replace(/^#{1,4}\s+/, "")}</strong></p>`);
+      else out.push(`<p>${line}</p>`);
     }
   }
   if (inList) out.push("</ul>");
@@ -201,9 +187,10 @@ function paintSliderTrack(slider, color) {
 }
 
 function paintAllSliders() {
-  paintSliderTrack($("sensSlider"), "#0d9488");
-  paintSliderTrack($("specSlider"), "#4f46e5");
-  paintSliderTrack($("prevSlider"), "#d97706");
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  paintSliderTrack($("sensSlider"), isDark ? "#2dd4bf" : "#0f766e");
+  paintSliderTrack($("specSlider"), isDark ? "#94a3b8" : "#334155");
+  paintSliderTrack($("prevSlider"), isDark ? "#fbbf24" : "#b45309");
 }
 
 function applyTheme(theme) {
@@ -212,33 +199,31 @@ function applyTheme(theme) {
   $("sunIcon").classList.toggle("hidden", theme === "dark");
   $("moonIcon").classList.toggle("hidden", theme !== "dark");
   paintAllSliders();
-  if (state.curvePoints.length) {
-    renderCurve(state.curvePoints, getInputs().prevalence);
-  }
+  if (state.curvePoints.length) renderCurve(state.curvePoints, getInputs().prevalence);
 }
 
 function updateStatusBadge() {
   const badge = $("agentStatusBadge");
   const text = $("agentStatusText");
   if (!state.backendAvailable) {
-    badge.className = "status-badge status-warn";
-    text.textContent = "Static Mode (GitHub Pages)";
+    badge.className = "status-pill status-warn";
+    text.textContent = "Static Mode";
   } else if (state.sessionApiKey) {
-    badge.className = "status-badge status-ok";
-    text.textContent = "Session Key Active";
+    badge.className = "status-pill status-ok";
+    text.textContent = "ADK Ready (Session Key)";
   } else if (state.envKeyConfigured) {
-    badge.className = "status-badge status-ok";
-    text.textContent = ".env Key Active";
+    badge.className = "status-pill status-ok";
+    text.textContent = "ADK Connected";
   } else {
-    badge.className = "status-badge status-warn";
-    text.textContent = "No API Key Set";
+    badge.className = "status-pill status-warn";
+    text.textContent = "API Key Required";
   }
 }
 
 async function checkHealth() {
   try {
     const res = await fetch("/api/health");
-    if (!res.ok) throw new Error("Backend unavailable");
+    if (!res.ok) throw new Error("Unavailable");
     const data = await res.json();
     state.backendAvailable = true;
     state.envKeyConfigured = Boolean(data.env_api_key_configured);
@@ -254,51 +239,27 @@ let updateTimer = null;
 function scheduleRefresh() {
   paintAllSliders();
   clearTimeout(updateTimer);
-  updateTimer = setTimeout(refreshAllCalculations, 55);
+  updateTimer = setTimeout(refreshAllCalculations, 50);
 }
 
 async function refreshAllCalculations() {
   const inputs = getInputs();
-  $("fnrHint").textContent = `FNR: ${(100 - inputs.sensitivity).toFixed(1)}%`;
-  $("fprHint").textContent = `FPR: ${(100 - inputs.specificity).toFixed(1)}%`;
-  $("healthyHint").textContent = `Healthy: ${(100 - inputs.prevalence).toFixed(1)}%`;
+  $("fnrHint").textContent = `FNR ${(100 - inputs.sensitivity).toFixed(1)}%`;
+  $("fprHint").textContent = `FPR ${(100 - inputs.specificity).toFixed(1)}%`;
+  $("healthyHint").textContent = `P(¬D) ${(100 - inputs.prevalence).toFixed(1)}%`;
 
   try {
     const [calcRes, curveRes, seqRes] = await Promise.all([
-      fetch("/api/calculate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(inputs),
-      }),
-      fetch("/api/curve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sensitivity: inputs.sensitivity,
-          specificity: inputs.specificity,
-          is_percentage: true,
-        }),
-      }),
-      fetch("/api/sequential", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sensitivity: inputs.sensitivity,
-          specificity: inputs.specificity,
-          prior_prevalence: inputs.prevalence,
-          test_results: state.sequentialResults,
-          is_percentage: true,
-        }),
-      }),
+      fetch("/api/calculate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(inputs) }),
+      fetch("/api/curve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sensitivity: inputs.sensitivity, specificity: inputs.specificity, is_percentage: true }) }),
+      fetch("/api/sequential", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sensitivity: inputs.sensitivity, specificity: inputs.specificity, prior_prevalence: inputs.prevalence, test_results: state.sequentialResults, is_percentage: true }) }),
     ]);
 
-    if (calcRes.ok) {
-      const calcData = await calcRes.json();
-      state.lastCalculation = calcData;
-      renderCalculation(calcData);
-    } else {
-      throw new Error("API returned non-OK");
-    }
+    if (!calcRes.ok) throw new Error("Backend error");
+    const calcData = await calcRes.json();
+    state.lastCalculation = calcData;
+    renderCalculation(calcData);
+
     if (curveRes.ok) {
       const curveData = await curveRes.json();
       state.curvePoints = curveData.comparison_table || [];
@@ -306,7 +267,6 @@ async function refreshAllCalculations() {
     }
     if (seqRes.ok) renderSequential(await seqRes.json());
   } catch {
-    // Graceful client-side fallback for static hosting (GitHub Pages)
     state.backendAvailable = false;
     updateStatusBadge();
     const localCalc = computeLocalDiagnosis(inputs);
@@ -318,7 +278,6 @@ async function refreshAllCalculations() {
   }
 }
 
-/** Largest-remainder rounding so the 4 cell counts sum cleanly to 100 icons. */
 function allocate100Dots(tp, fp, fn, tn) {
   const total = tp + fp + fn + tn;
   if (total <= 0) return { tp: 0, fp: 0, fn: 0, tn: 100 };
@@ -329,9 +288,9 @@ function allocate100Dots(tp, fp, fn, tn) {
     { key: "tn", val: (tn / total) * 100 },
   ];
   const floored = raw.map((r) => ({ ...r, int: Math.floor(r.val), rem: r.val - Math.floor(r.val) }));
-  let remaining = 100 - floored.reduce((s, r) => s + r.int, 0);
+  let rem = 100 - floored.reduce((s, r) => s + r.int, 0);
   floored.sort((a, b) => b.rem - a.rem);
-  for (let i = 0; i < remaining; i++) floored[i].int += 1;
+  for (let i = 0; i < rem; i++) floored[i].int += 1;
   const out = {};
   for (const r of floored) out[r.key] = r.int;
   return out;
@@ -339,20 +298,30 @@ function allocate100Dots(tp, fp, fn, tn) {
 
 function renderIconGrid(nf) {
   const counts = allocate100Dots(nf.true_positives_tp, nf.false_positives_fp, nf.false_negatives_fn, nf.true_negatives_tn);
-  const grid = $("iconGrid");
-  const dots = [];
   const labelMap = {
-    tp: "True Positive (sick & tested +)",
-    fp: "False Positive (healthy & tested +)",
-    fn: "False Negative (sick & tested −)",
-    tn: "True Negative (healthy & tested −)",
+    tp: "True Positive (sick, tested +)",
+    fp: "False Positive (healthy, tested +)",
+    fn: "False Negative (sick, tested −)",
+    tn: "True Negative (healthy, tested −)",
   };
-  for (const kind of ["tp", "fp", "fn", "tn"]) {
-    for (let i = 0; i < counts[kind]; i++) {
-      dots.push(`<span class="person-dot ${kind}" title="${labelMap[kind]}"></span>`);
-    }
+  const dots = [];
+  for (const k of ["tp", "fp", "fn", "tn"]) {
+    for (let i = 0; i < counts[k]; i++) dots.push(`<span class="person-dot ${k}" title="${labelMap[k]}"></span>`);
   }
-  grid.innerHTML = dots.join("");
+  $("iconGrid").innerHTML = dots.join("");
+  $("legTp").textContent = `${counts.tp}%`;
+  $("legFp").textContent = `${counts.fp}%`;
+  $("legFn").textContent = `${counts.fn}%`;
+  $("legTn").textContent = `${counts.tn}%`;
+}
+
+function lrLabel(lr) {
+  if (lr === "infinite") return "Conclusive";
+  if (typeof lr !== "number") return "—";
+  if (lr >= 10) return "Strong";
+  if (lr >= 5) return "Moderate";
+  if (lr >= 2) return "Small";
+  return "Minimal";
 }
 
 function renderCalculation(data) {
@@ -362,135 +331,132 @@ function renderCalculation(data) {
   const inp = data.inputs;
   const isPos = data.observed_test_result === "positive";
 
-  // Hero Radial Gauge
-  const prob = p.requested_posterior_disease_probability ?? 0;
-  const offset = GAUGE_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, prob)));
-  const arc = $("gaugeArc");
-  arc.setAttribute("stroke-dasharray", GAUGE_CIRCUMFERENCE.toFixed(2));
-  arc.setAttribute("stroke-dashoffset", offset.toFixed(2));
-
-  if (isPos) {
-    arc.style.stroke = prob >= 0.7 ? "#0d9488" : prob >= 0.4 ? "#d97706" : "#e11d48";
-  } else {
-    arc.style.stroke = prob <= 0.05 ? "#0d9488" : prob <= 0.2 ? "#d97706" : "#e11d48";
-  }
-
-  $("heroKpiLabel").textContent = isPos ? "Posterior Probability · P(D | T⁺)" : "Posterior Residual Risk · P(D | T⁻)";
+  // Top KPI Strip
+  const postProb = p.requested_posterior_disease_probability ?? 0;
+  const deltaPp = (postProb - inp.prevalence) * 100;
+  $("heroKpiLabel").textContent = isPos ? "Posterior Probability · P(D | T⁺)" : "Residual Risk · P(D | T⁻)";
   $("gaugeTag").textContent = isPos ? "PPV" : "P(D|T⁻)";
+  $("gaugeTag").className = data.base_rate_fallacy_alert && isPos ? "kpi-tag warn" : "kpi-tag";
   $("heroKpiValue").textContent = p.requested_posterior_disease_percent ?? "—";
-  $("heroKpiSub").textContent =
-    p.requested_posterior_disease_probability !== null
-      ? `P = ${p.requested_posterior_disease_probability.toFixed(6)}`
-      : "Undefined";
+  $("priorDelta").textContent = p.requested_posterior_disease_probability !== null
+    ? `${deltaPp >= 0 ? "+" : ""}${deltaPp.toFixed(2)} pp vs prior`
+    : "Undefined";
+  $("heroKpiSub").textContent = p.requested_posterior_disease_probability !== null ? `P = ${p.requested_posterior_disease_probability.toFixed(6)}` : "Undefined";
+  $("diseaseEcho").textContent = data.disease_name;
 
-  const safeName = escapeHtml(data.disease_name);
-  $("heroSentence").innerHTML = isPos
-    ? `Given a <strong>positive (+)</strong> result for <strong>${safeName}</strong>, the true chance of disease is <strong>${p.requested_posterior_disease_percent ?? "undefined"}</strong>.`
-    : `Given a <strong>negative (−)</strong> result for <strong>${safeName}</strong>, residual disease risk is <strong>${p.requested_posterior_disease_percent ?? "undefined"}</strong> (NPV ${p.negative_predictive_value_percent ?? "—"}).`;
+  const meter = $("heroMeterFill");
+  meter.style.width = `${Math.max(1, Math.min(100, postProb * 100))}%`;
+  meter.style.background = isPos
+    ? (postProb < 0.5 ? "var(--crimson)" : "var(--teal)")
+    : (postProb > 0.15 ? "var(--crimson)" : "var(--teal)");
 
   $("npvValue").textContent = p.negative_predictive_value_percent ?? "—";
   $("residualSub").textContent = `Residual risk ${p.residual_risk_percent ?? "—"}`;
   $("lrValue").textContent = typeof lr.lr_positive === "number" ? `${lr.lr_positive.toFixed(2)}×` : (lr.lr_positive ?? "—");
-  $("lrNegSub").textContent = typeof lr.lr_negative === "number" ? `${lr.lr_negative.toFixed(4)}×` : (lr.lr_negative ?? "—");
+  $("lrStrengthTag").textContent = lrLabel(lr.lr_positive);
+  $("lrNegSub").textContent = typeof lr.lr_negative === "number" ? `LR⁻ ${lr.lr_negative.toFixed(4)}×` : `LR⁻ ${lr.lr_negative ?? "—"}`;
 
-  $("fallacyAlert").classList.toggle("hidden", !data.base_rate_fallacy_alert);
-
-  // Waffle & Matrix
-  $("cohortPill").textContent = `Out of ${nf.population_size.toLocaleString()} total`;
-  $("tpVal").textContent = fmtNumber(nf.true_positives_tp);
-  $("fpVal").textContent = fmtNumber(nf.false_positives_fp);
-  $("fnVal").textContent = fmtNumber(nf.false_negatives_fn);
-  $("tnVal").textContent = fmtNumber(nf.true_negatives_tn);
-  renderIconGrid(nf);
-
+  $("cohortBadge").textContent = `N = ${nf.population_size.toLocaleString()}`;
   const totalPos = nf.total_testing_positive;
-  $("totalPosVal").textContent = fmtNumber(totalPos);
-  if (totalPos > 0) {
-    const tpShare = (nf.true_positives_tp / totalPos) * 100;
-    const fpShare = 100 - tpShare;
-    $("tpBar").style.width = `${tpShare}%`;
-    $("fpBar").style.width = `${fpShare}%`;
-    $("posSplitText").textContent = `${tpShare.toFixed(1)}% TP vs ${fpShare.toFixed(1)}% FP`;
-  } else {
-    $("tpBar").style.width = "0%";
-    $("fpBar").style.width = "0%";
-    $("posSplitText").textContent = "No positive tests";
-  }
+  const tpShare = totalPos > 0 ? (nf.true_positives_tp / totalPos) * 100 : 0;
+  const fpShare = totalPos > 0 ? 100 - tpShare : 0;
+  $("posPrecisionVal").textContent = totalPos > 0 ? `${tpShare.toFixed(1)}%` : "—";
+  $("posCountsSub").textContent = `${fmtNumber(nf.true_positives_tp)} TP · ${fmtNumber(nf.false_positives_fp)} FP`;
+  $("totalPosVal").textContent = `${fmtNumber(totalPos)} positive`;
 
-  // Color-coded Bayes Equation
-  $("formulaOutcomeBadge").textContent = isPos ? "Positive Test (PPV)" : "Negative Test (Residual Risk)";
+  // Clinical Interpretation Bar
+  const bar = $("interpretationBar");
+  bar.className = data.base_rate_fallacy_alert ? "callout callout-warn" : "callout callout-info";
+  $("calloutTitle").textContent = data.base_rate_fallacy_alert ? "Base-Rate Fallacy Notice:" : "Clinical Interpretation:";
+  $("heroSentence").textContent = isPos
+    ? `For ${data.disease_name}, a positive result corresponds to a ${p.requested_posterior_disease_percent ?? "undefined"} posterior probability of disease (${fmtNumber(nf.true_positives_tp)} true positives vs ${fmtNumber(nf.false_positives_fp)} false positives out of ${fmtNumber(totalPos)} positive tests).`
+    : `For ${data.disease_name}, a negative result reduces disease probability to ${p.requested_posterior_disease_percent ?? "undefined"} (NPV ${p.negative_predictive_value_percent ?? "—"}).`;
+
+  // 2x2 Contingency Table
+  $("cohortSubtitle").textContent = `Expected frequencies across a cohort of ${nf.population_size.toLocaleString()} individuals.`;
+  $("tblTp").textContent = fmtNumber(nf.true_positives_tp);
+  $("tblFp").textContent = fmtNumber(nf.false_positives_fp);
+  $("tblFn").textContent = fmtNumber(nf.false_negatives_fn);
+  $("tblTn").textContent = fmtNumber(nf.true_negatives_tn);
+  $("tblPosTot").textContent = fmtNumber(nf.total_testing_positive);
+  $("tblNegTot").textContent = fmtNumber(nf.total_testing_negative);
+  $("tblDiseaseTot").textContent = fmtNumber(nf.true_positives_tp + nf.false_negatives_fn);
+  $("tblHealthyTot").textContent = fmtNumber(nf.false_positives_fp + nf.true_negatives_tn);
+  $("tblGrandTot").textContent = nf.population_size.toLocaleString();
+  $("tblPpv").textContent = `PPV ${p.positive_predictive_value_percent ?? "—"}`;
+  $("tblNpv").textContent = `NPV ${p.negative_predictive_value_percent ?? "—"}`;
+  $("tblSensSpec").textContent = `Sens ${(inp.sensitivity * 100).toFixed(1)}% · Spec ${(inp.specificity * 100).toFixed(1)}%`;
+
+  // Distribution grid & bar
+  renderIconGrid(nf);
+  $("posSplitText").textContent = totalPos > 0 ? `${tpShare.toFixed(1)}% TP vs ${fpShare.toFixed(1)}% FP among positives` : "No positive tests";
+  $("tpBar").style.width = `${tpShare}%`;
+  $("fpBar").style.width = `${fpShare}%`;
+
+  // Mathematical Proof
+  $("formulaOutcomeBadge").textContent = isPos ? "P(D | T⁺)" : "P(D | T⁻)";
   if (isPos) {
     $("eqLhs").textContent = "P(D | T⁺)";
-    $("eqSymbolicNum").innerHTML = `<span class="tok-teal">P(T⁺ | D)</span> · <span class="tok-amber">P(D)</span>`;
-    $("eqSymbolicDen").innerHTML = `<span class="tok-teal">P(T⁺ | D)</span> · <span class="tok-amber">P(D)</span> + <span class="tok-rose">P(T⁺ | ¬D)</span> · P(¬D)`;
-    $("eqValNum").innerHTML = `<span class="tok-teal">${inp.sensitivity.toFixed(4)}</span> × <span class="tok-amber">${inp.prevalence.toFixed(4)}</span>`;
-    $("eqValDen").innerHTML = `<span class="tok-teal">${inp.sensitivity.toFixed(4)}</span> × <span class="tok-amber">${inp.prevalence.toFixed(4)}</span> + <span class="tok-rose">${inp.false_positive_rate.toFixed(4)}</span> × ${(1 - inp.prevalence).toFixed(4)}`;
+    $("eqSymbolicNum").innerHTML = `<span class="t-teal">P(T⁺ | D)</span> · <span class="t-amber">P(D)</span>`;
+    $("eqSymbolicDen").innerHTML = `<span class="t-teal">P(T⁺ | D)</span> · <span class="t-amber">P(D)</span> + <span class="t-rose">P(T⁺ | ¬D)</span> · P(¬D)`;
+    $("eqValNum").innerHTML = `<span class="t-teal">${inp.sensitivity.toFixed(4)}</span> × <span class="t-amber">${inp.prevalence.toFixed(4)}</span>`;
+    $("eqValDen").innerHTML = `<span class="t-teal">${inp.sensitivity.toFixed(4)}</span> × <span class="t-amber">${inp.prevalence.toFixed(4)}</span> + <span class="t-rose">${inp.false_positive_rate.toFixed(4)}</span> × ${(1 - inp.prevalence).toFixed(4)}`;
     $("eqFinalFrac").textContent = `${(inp.sensitivity * inp.prevalence).toFixed(6)} / ${data.total_probabilities.p_positive.toFixed(6)}`;
     $("eqFinalPct").textContent = p.positive_predictive_value_percent ?? "Undefined";
   } else {
     $("eqLhs").textContent = "P(D | T⁻)";
-    $("eqSymbolicNum").innerHTML = `<span class="tok-rose">P(T⁻ | D)</span> · <span class="tok-amber">P(D)</span>`;
-    $("eqSymbolicDen").innerHTML = `<span class="tok-rose">P(T⁻ | D)</span> · <span class="tok-amber">P(D)</span> + <span class="tok-teal">P(T⁻ | ¬D)</span> · P(¬D)`;
-    $("eqValNum").innerHTML = `<span class="tok-rose">${inp.false_negative_rate.toFixed(4)}</span> × <span class="tok-amber">${inp.prevalence.toFixed(4)}</span>`;
-    $("eqValDen").innerHTML = `<span class="tok-rose">${inp.false_negative_rate.toFixed(4)}</span> × <span class="tok-amber">${inp.prevalence.toFixed(4)}</span> + <span class="tok-teal">${inp.specificity.toFixed(4)}</span> × ${(1 - inp.prevalence).toFixed(4)}`;
+    $("eqSymbolicNum").innerHTML = `<span class="t-rose">P(T⁻ | D)</span> · <span class="t-amber">P(D)</span>`;
+    $("eqSymbolicDen").innerHTML = `<span class="t-rose">P(T⁻ | D)</span> · <span class="t-amber">P(D)</span> + <span class="t-teal">P(T⁻ | ¬D)</span> · P(¬D)`;
+    $("eqValNum").innerHTML = `<span class="t-rose">${inp.false_negative_rate.toFixed(4)}</span> × <span class="t-amber">${inp.prevalence.toFixed(4)}</span>`;
+    $("eqValDen").innerHTML = `<span class="t-rose">${inp.false_negative_rate.toFixed(4)}</span> × <span class="t-amber">${inp.prevalence.toFixed(4)}</span> + <span class="t-teal">${inp.specificity.toFixed(4)}</span> × ${(1 - inp.prevalence).toFixed(4)}`;
     $("eqFinalFrac").textContent = `${(inp.false_negative_rate * inp.prevalence).toFixed(6)} / ${data.total_probabilities.p_negative.toFixed(6)}`;
     $("eqFinalPct").textContent = p.residual_risk_percent ?? "Undefined";
   }
-
   $("stepByStep").textContent = data.step_by_step_calculation;
 }
 
 function renderCurve(rows, currentPrevPct) {
   const svg = $("curveSvg");
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  const gridStroke = isDark ? "#1e293b" : "#e2e8f0";
-  const labelFill = isDark ? "#94a3b8" : "#64748b";
+  const grid = isDark ? "#1e2838" : "#e2e8f0";
+  const axis = isDark ? "#475569" : "#94a3b8";
+  const label = isDark ? "#8b9ab2" : "#64748b";
+  const teal = isDark ? "#2dd4bf" : "#0f766e";
+  const slate = isDark ? "#94a3b8" : "#334155";
+  const ochre = isDark ? "#fbbf24" : "#b45309";
 
-  const W = 600, H = 270;
-  const padL = 48, padR = 20, padT = 20, padB = 38;
+  const W = 640, H = 280;
+  const padL = 48, padR = 20, padT = 18, padB = 38;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
-
   const xOf = (pct) => padL + (Math.min(Math.max(pct, 0), 100) / 100) * plotW;
   const yOf = (prob) => padT + (1 - Math.min(Math.max(prob, 0), 1)) * plotH;
 
   $("curveCurrentPill").textContent = `P(D) = ${currentPrevPct.toFixed(2)}%`;
 
-  let gridHtml = "";
+  let g = "";
   for (const v of [0, 25, 50, 75, 100]) {
-    const x = xOf(v);
-    const y = yOf(v / 100);
-    gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${gridStroke}" stroke-width="1"/>`;
-    gridHtml += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="${labelFill}" font-size="11" font-family="JetBrains Mono, monospace">${v}%</text>`;
-    gridHtml += `<text x="${x}" y="${H - 14}" text-anchor="middle" fill="${labelFill}" font-size="11" font-family="JetBrains Mono, monospace">${v}%</text>`;
+    const x = xOf(v), y = yOf(v / 100);
+    g += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${grid}" stroke-width="1"/>`;
+    g += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="${label}" font-size="10.5" font-family="JetBrains Mono, monospace">${v}%</text>`;
+    g += `<text x="${x}" y="${H - 16}" text-anchor="middle" fill="${label}" font-size="10.5" font-family="JetBrains Mono, monospace">${v}%</text>`;
   }
-  gridHtml += `<text x="${padL + plotW / 2}" y="${H - 1}" text-anchor="middle" fill="${labelFill}" font-size="10.5" font-weight="600">Disease Prevalence P(D) — click anywhere to jump</text>`;
+  g += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="${axis}" stroke-width="1"/>`;
+  g += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="${axis}" stroke-width="1"/>`;
+  g += `<text x="${padL + plotW / 2}" y="${H - 2}" text-anchor="middle" fill="${label}" font-size="10.5" font-weight="500">Disease Prevalence P(D)</text>`;
 
   const ppvValid = rows.filter((r) => r.ppv !== null);
   const npvValid = rows.filter((r) => r.npv !== null);
   const ppvPts = ppvValid.map((r) => `${xOf(r.prevalence * 100).toFixed(1)},${yOf(r.ppv).toFixed(1)}`);
   const npvPts = npvValid.map((r) => `${xOf(r.prevalence * 100).toFixed(1)},${yOf(r.npv).toFixed(1)}`);
-
-  const areaPath =
-    ppvValid.length > 1
-      ? `M ${xOf(ppvValid[0].prevalence * 100).toFixed(1)},${(H - padB).toFixed(1)} L ${ppvPts.join(" L ")} L ${xOf(ppvValid[ppvValid.length - 1].prevalence * 100).toFixed(1)},${(H - padB).toFixed(1)} Z`
-      : "";
-
   const markerX = xOf(currentPrevPct);
 
   svg.innerHTML = `
-    <defs>
-      <linearGradient id="ppvGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#0d9488" stop-opacity="0.22"/>
-        <stop offset="100%" stop-color="#0d9488" stop-opacity="0.0"/>
-      </linearGradient>
-    </defs>
-    ${gridHtml}
-    ${areaPath ? `<path d="${areaPath}" fill="url(#ppvGrad)"/>` : ""}
-    <line x1="${markerX.toFixed(1)}" y1="${padT}" x2="${markerX.toFixed(1)}" y2="${H - padB}" stroke="#d97706" stroke-width="2" stroke-dasharray="4 4"/>
-    ${npvPts.length ? `<polyline fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linejoin="round" points="${npvPts.join(" ")}" />` : ""}
-    ${ppvPts.length ? `<polyline fill="none" stroke="#0d9488" stroke-width="3" stroke-linejoin="round" points="${ppvPts.join(" ")}" />` : ""}
-    ${ppvValid.map((r) => `<circle cx="${xOf(r.prevalence * 100).toFixed(1)}" cy="${yOf(r.ppv).toFixed(1)}" r="2.8" fill="#0d9488"/>`).join("")}
+    ${g}
+    <line x1="${markerX.toFixed(1)}" y1="${padT}" x2="${markerX.toFixed(1)}" y2="${H - padB}" stroke="${ochre}" stroke-width="1.6" stroke-dasharray="4 3"/>
+    ${npvPts.length ? `<polyline fill="none" stroke="${slate}" stroke-width="2" stroke-linejoin="round" points="${npvPts.join(" ")}" />` : ""}
+    ${ppvPts.length ? `<polyline fill="none" stroke="${teal}" stroke-width="2.4" stroke-linejoin="round" points="${ppvPts.join(" ")}" />` : ""}
+    ${ppvValid.map((r) => `<circle cx="${xOf(r.prevalence * 100).toFixed(1)}" cy="${yOf(r.ppv).toFixed(1)}" r="2.5" fill="${teal}"/>`).join("")}
   `;
 
   svg.onmousemove = (e) => {
@@ -498,23 +464,18 @@ function renderCurve(rows, currentPrevPct) {
     const rect = svg.getBoundingClientRect();
     const relX = ((e.clientX - rect.left) / rect.width) * W;
     const hoveredPct = Math.max(0.05, Math.min(99, ((relX - padL) / plotW) * 100));
-    let nearest = rows[0];
-    let bestDist = Infinity;
+    let nearest = rows[0], best = Infinity;
     for (const r of rows) {
       const d = Math.abs(r.prevalence * 100 - hoveredPct);
-      if (d < bestDist) {
-        bestDist = d;
-        nearest = r;
-      }
+      if (d < best) { best = d; nearest = r; }
     }
     const tip = $("curveTooltip");
     tip.classList.remove("hidden");
-    tip.innerHTML = `Prev: ${nearest.prevalence_percent}<br>PPV: ${nearest.ppv_percent ?? "—"} · NPV: ${nearest.npv_percent ?? "—"}`;
-    tip.style.left = `${Math.min(rect.width - 175, Math.max(10, e.clientX - rect.left + 12))}px`;
+    tip.innerHTML = `P(D): ${nearest.prevalence_percent} · PPV: ${nearest.ppv_percent ?? "—"} · NPV: ${nearest.npv_percent ?? "—"}`;
+    tip.style.left = `${Math.min(rect.width - 230, Math.max(10, e.clientX - rect.left + 12))}px`;
     tip.style.top = `14px`;
   };
   svg.onmouseleave = () => $("curveTooltip").classList.add("hidden");
-
   svg.onclick = (e) => {
     const rect = svg.getBoundingClientRect();
     const relX = ((e.clientX - rect.left) / rect.width) * W;
@@ -523,43 +484,34 @@ function renderCurve(rows, currentPrevPct) {
     $("prevNum").value = rounded;
     $("prevSlider").value = Math.min(50, rounded);
     scheduleRefresh();
-    showToast(`Prevalence set to ${rounded}%`);
+    showToast(`Prevalence updated to ${rounded}%`);
   };
 }
 
 function renderSequential(data) {
-  const container = $("seqTimeline");
   $("seqFinalPill").textContent = `Final: ${data.final_posterior_percent ?? "—"}`;
+  const tbody = $("seqTimeline");
   if (!data.steps || !data.steps.length) {
-    container.innerHTML = `<p class="panel-sub">Add a test result above to begin updating.</p>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted)">Add a test result to start sequential updating.</td></tr>`;
     return;
   }
-  container.innerHTML = data.steps
+  tbody.innerHTML = data.steps
     .map(
       (s) => `
-      <div class="seq-step">
-        <div class="seq-step-top">
-          <div>
-            <span class="seq-badge ${s.test_result === "positive" ? "pos" : "neg"}">Test ${s.step}: ${s.test_result === "positive" ? "Positive +" : "Negative −"}</span>
-            <span style="margin-left:8px; color:var(--text-soft)">Prior <strong>${s.prior_percent}</strong> → Posterior</span>
-          </div>
-          <span class="seq-prob">${s.posterior_percent}</span>
-        </div>
-        <div class="seq-meter">
-          <div class="seq-meter-fill" style="width:${Math.max(1, (s.posterior_probability || 0) * 100)}%"></div>
-        </div>
-      </div>`
+      <tr>
+        <td class="mono">${s.step}</td>
+        <td><span class="outcome-chip ${s.test_result === "positive" ? "pos" : "neg"}">${s.test_result === "positive" ? "Positive (+)" : "Negative (−)"}</span></td>
+        <td class="mono">${s.prior_percent}</td>
+        <td class="mono"><strong>${s.posterior_percent}</strong></td>
+        <td><div class="prog-track"><div class="prog-fill" style="width:${Math.max(1, (s.posterior_probability || 0) * 100)}%"></div></div></td>
+      </tr>`
     )
     .join("");
 }
 
 function bindSliderPair(sliderId, numId, maxForSlider = 100) {
-  const slider = $(sliderId);
-  const num = $(numId);
-  slider.addEventListener("input", () => {
-    num.value = slider.value;
-    scheduleRefresh();
-  });
+  const slider = $(sliderId), num = $(numId);
+  slider.addEventListener("input", () => { num.value = slider.value; scheduleRefresh(); });
   num.addEventListener("input", () => {
     const val = parseFloat(num.value);
     if (!Number.isNaN(val)) slider.value = Math.min(maxForSlider, Math.max(0, val));
@@ -572,14 +524,11 @@ function applyPreset(key) {
   if (!p) return;
   $("diseaseName").value = p.name;
   $("populationSize").value = p.pop;
-  $("sensSlider").value = p.sens;
-  $("sensNum").value = p.sens;
-  $("specSlider").value = p.spec;
-  $("specNum").value = p.spec;
-  $("prevSlider").value = Math.min(50, p.prev);
-  $("prevNum").value = p.prev;
+  $("sensSlider").value = p.sens; $("sensNum").value = p.sens;
+  $("specSlider").value = p.spec; $("specNum").value = p.spec;
+  $("prevSlider").value = Math.min(50, p.prev); $("prevNum").value = p.prev;
   setTestResult(p.result);
-  document.querySelectorAll(".preset-chip").forEach((c) => c.classList.toggle("active", c.dataset.preset === key));
+  document.querySelectorAll(".preset-btn").forEach((c) => c.classList.toggle("active", c.dataset.preset === key));
   scheduleRefresh();
 }
 
@@ -591,28 +540,19 @@ function setTestResult(res) {
 
 function appendMessage(role, bodyHtml, extraClass = "", rawTextForCopy = "") {
   const box = $("chatMessages");
-  const empty = box.querySelector(".empty-chat");
+  const empty = box.querySelector(".chat-empty");
   if (empty) empty.remove();
 
-  const msg = document.createElement("div");
-  msg.className = `msg msg-${role} ${extraClass}`.trim();
-  const avatarLabel = role === "user" ? "YOU" : "AI";
-  msg.innerHTML = `
-    <div class="msg-avatar">${avatarLabel}</div>
-    <div class="msg-body">${bodyHtml}</div>
-  `;
+  const el = document.createElement("div");
+  el.className = `msg msg-${role} ${extraClass}`.trim();
+  el.innerHTML = `<span class="msg-role">${role === "user" ? "You" : "ADK Assistant"}</span><div class="msg-bubble">${bodyHtml}</div>`;
   if (rawTextForCopy) {
-    const btn = msg.querySelector(".copy-mini-btn");
-    if (btn) {
-      btn.addEventListener("click", () => {
-        navigator.clipboard?.writeText(rawTextForCopy);
-        showToast("Copied response to clipboard");
-      });
-    }
+    const btn = el.querySelector(".copy-action");
+    if (btn) btn.addEventListener("click", () => { navigator.clipboard?.writeText(rawTextForCopy); showToast("Copied response"); });
   }
-  box.appendChild(msg);
+  box.appendChild(el);
   box.scrollTop = box.scrollHeight;
-  return msg;
+  return el;
 }
 
 async function sendChatMessage(text) {
@@ -625,118 +565,91 @@ async function sendChatMessage(text) {
   if (!state.backendAvailable) {
     appendMessage(
       "agent",
-      `<p><strong>Live AI Agent needs the Python backend.</strong></p>
-       <p>You're viewing the static GitHub Pages build — all interactive Bayes visualizations work offline here! To chat with the Google ADK Gemini agent, run <code>python web_app.py</code> locally (or deploy <code>web_app.py</code> to Render / Cloud Run / Railway).</p>`,
+      `<p><strong>Static deployment mode.</strong> Live Gemini ADK execution requires the Python backend (<code>python web_app.py</code> locally or deployed on Render / Cloud Run / Railway). All interactive Bayesian calculations remain fully available on this page.</p>`,
       "msg-error"
     );
     return;
   }
 
   $("sendBtn").disabled = true;
-
-  const loadingEl = appendMessage("agent", `<div class="typing-dots"><span></span><span></span><span></span></div>`);
+  const loader = appendMessage("agent", `<div class="loading-dots"><span></span><span></span><span></span></div>`);
 
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: prompt,
-        session_id: state.sessionId,
-        api_key: state.sessionApiKey || null,
-      }),
+      body: JSON.stringify({ message: prompt, session_id: state.sessionId, api_key: state.sessionApiKey || null }),
     });
     const data = await res.json();
-    loadingEl.remove();
+    loader.remove();
 
     if (!res.ok) {
-      appendMessage(
-        "agent",
-        `<p><strong>Could not run agent:</strong> ${escapeHtml(data.detail || "Unknown error")}</p>`,
-        "msg-error"
-      );
-      if ((data.detail || "").includes("GOOGLE_API_KEY")) {
-        $("keyModal").classList.remove("hidden");
-      }
+      appendMessage("agent", `<p><strong>Request failed:</strong> ${escapeHtml(data.detail || "Unknown error")}</p>`, "msg-error");
+      if ((data.detail || "").includes("GOOGLE_API_KEY")) $("keyModal").classList.remove("hidden");
       return;
     }
 
     state.sessionId = data.session_id;
-    let bodyHtml = renderMarkdown(data.reply);
-
+    let html = renderMarkdown(data.reply);
     const callCount = Array.isArray(data.tool_calls) ? data.tool_calls.filter((t) => t.type === "call").length : 0;
-    const toolTraceHtml =
-      callCount > 0
-        ? `<details class="tool-trace"><summary>⚡ ${callCount} ADK tool call${callCount === 1 ? "" : "s"}</summary><pre><code>${escapeHtml(JSON.stringify(data.tool_calls, null, 2))}</code></pre></details>`
-        : `<span></span>`;
-
-    bodyHtml += `
-      <div class="msg-footer">
-        ${toolTraceHtml}
-        <button class="copy-mini-btn" type="button">Copy</button>
-      </div>
-    `;
-    appendMessage("agent", bodyHtml, "", data.reply);
+    const auditHtml = callCount > 0
+      ? `<details class="tool-audit"><summary>Tool Audit (${callCount} call${callCount === 1 ? "" : "s"})</summary><pre><code>${escapeHtml(JSON.stringify(data.tool_calls, null, 2))}</code></pre></details>`
+      : `<span></span>`;
+    html += `<div class="msg-meta-bar">${auditHtml}<button class="copy-action" type="button">Copy</button></div>`;
+    appendMessage("agent", html, "", data.reply);
   } catch (err) {
-    loadingEl.remove();
+    loader.remove();
     appendMessage("agent", `<p><strong>Network error:</strong> ${escapeHtml(err.message)}</p>`, "msg-error");
   } finally {
     $("sendBtn").disabled = false;
   }
 }
 
-function buildLabReport() {
+function buildReportText() {
   const d = state.lastCalculation;
   if (!d) return "";
-  const nf = d.natural_frequencies;
-  const p = d.posterior_results;
+  const nf = d.natural_frequencies, p = d.posterior_results;
   return [
-    `# Practical 2: Bayes' Theorem Medical Diagnostic Report`,
+    `BayesMed — Practical 2: Bayesian Medical Diagnostic Report`,
     `Condition: ${d.disease_name}`,
     `Observed Test Result: ${d.observed_test_result.toUpperCase()}`,
     ``,
-    `## Inputs`,
+    `Parameters`,
     `- Sensitivity P(T+ | D): ${(d.inputs.sensitivity * 100).toFixed(2)}%`,
     `- Specificity P(T- | ~D): ${(d.inputs.specificity * 100).toFixed(2)}%`,
     `- Prevalence P(D): ${(d.inputs.prevalence * 100).toFixed(2)}%`,
     `- False Positive Rate: ${(d.inputs.false_positive_rate * 100).toFixed(2)}%`,
     `- False Negative Rate: ${(d.inputs.false_negative_rate * 100).toFixed(2)}%`,
     ``,
-    `## Formula`,
-    d.formula_used,
-    ``,
-    `## Step-by-Step Calculation`,
+    `Formula: ${d.formula_used}`,
     d.step_by_step_calculation,
     ``,
-    `## Results`,
+    `Results`,
     `- PPV P(D | T+): ${p.positive_predictive_value_percent ?? "Undefined"}`,
     `- NPV P(~D | T-): ${p.negative_predictive_value_percent ?? "Undefined"}`,
     `- Residual Risk P(D | T-): ${p.residual_risk_percent ?? "Undefined"}`,
-    `- Likelihood Ratios: LR+ = ${d.likelihood_ratios.lr_positive}, LR- = ${d.likelihood_ratios.lr_negative}`,
+    `- LR+: ${d.likelihood_ratios.lr_positive} | LR-: ${d.likelihood_ratios.lr_negative}`,
     ``,
-    `## Natural Frequencies (N = ${nf.population_size.toLocaleString()})`,
+    `Contingency Table (N = ${nf.population_size.toLocaleString()})`,
     `- True Positives (TP): ${nf.true_positives_tp}`,
     `- False Positives (FP): ${nf.false_positives_fp}`,
     `- False Negatives (FN): ${nf.false_negatives_fn}`,
     `- True Negatives (TN): ${nf.true_negatives_tn}`,
     ``,
-    `Note: ${d.interpretation_note}`,
+    `Interpretation: ${d.interpretation_note}`,
   ].join("\n");
 }
 
-function wireStarterCards() {
-  document.querySelectorAll(".qp-card").forEach((btn) => {
+function wirePrompts() {
+  document.querySelectorAll(".prompt-item").forEach((btn) => {
     btn.addEventListener("click", () => sendChatMessage(btn.dataset.prompt));
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const savedTheme = localStorage.getItem("bayesmed_theme") || "light";
-  applyTheme(savedTheme);
-
+  applyTheme(localStorage.getItem("bayesmed_theme") || "light");
   $("themeToggleBtn").addEventListener("click", () => {
-    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(next);
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
 
   bindSliderPair("sensSlider", "sensNum", 100);
@@ -745,20 +658,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $("diseaseName").addEventListener("input", scheduleRefresh);
   $("populationSize").addEventListener("input", scheduleRefresh);
 
-  $("resPosBtn").addEventListener("click", () => {
-    setTestResult("positive");
-    scheduleRefresh();
-  });
-  $("resNegBtn").addEventListener("click", () => {
-    setTestResult("negative");
-    scheduleRefresh();
-  });
+  $("resPosBtn").addEventListener("click", () => { setTestResult("positive"); scheduleRefresh(); });
+  $("resNegBtn").addEventListener("click", () => { setTestResult("negative"); scheduleRefresh(); });
+  $("highlightPosToggle").addEventListener("change", (e) => $("iconGrid").classList.toggle("focus-positives", e.target.checked));
 
-  $("highlightPosToggle").addEventListener("change", (e) => {
-    $("iconGrid").classList.toggle("focus-positives", e.target.checked);
-  });
-
-  // Tabs
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.tab;
@@ -766,113 +669,84 @@ document.addEventListener("DOMContentLoaded", () => {
         b.classList.toggle("active", b === btn);
         b.setAttribute("aria-selected", b === btn ? "true" : "false");
       });
-      document.querySelectorAll(".tab-panel").forEach((panel) => {
-        panel.classList.toggle("active", panel.id === `tab-${target}`);
-      });
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
     });
   });
 
-  // Presets
-  document.querySelectorAll(".preset-chip").forEach((chip) => {
-    chip.addEventListener("click", () => applyPreset(chip.dataset.preset));
-  });
+  document.querySelectorAll(".preset-btn").forEach((btn) => btn.addEventListener("click", () => applyPreset(btn.dataset.preset)));
 
-  // Sequential tests
-  $("addSeqPos").addEventListener("click", () => {
-    if (state.sequentialResults.length < 6) {
-      state.sequentialResults.push("positive");
-      scheduleRefresh();
-    }
-  });
-  $("addSeqNeg").addEventListener("click", () => {
-    if (state.sequentialResults.length < 6) {
-      state.sequentialResults.push("negative");
-      scheduleRefresh();
-    }
-  });
+  $("addSeqPos").addEventListener("click", () => { if (state.sequentialResults.length < 6) { state.sequentialResults.push("positive"); scheduleRefresh(); } });
+  $("addSeqNeg").addEventListener("click", () => { if (state.sequentialResults.length < 6) { state.sequentialResults.push("negative"); scheduleRefresh(); } });
   document.querySelectorAll(".seq-preset").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.sequentialResults = btn.dataset.seq.split(",").map((t) => (t === "pos" ? "positive" : "negative"));
       scheduleRefresh();
     });
   });
-  $("resetSeq").addEventListener("click", () => {
-    state.sequentialResults = ["positive"];
-    scheduleRefresh();
-  });
+  $("resetSeq").addEventListener("click", () => { state.sequentialResults = ["positive"]; scheduleRefresh(); });
 
-  // Copy Lab Report
   $("copyReportBtn").addEventListener("click", () => {
-    const report = buildLabReport();
-    if (!report) return;
-    navigator.clipboard?.writeText(report);
-    showToast("Practical 2 report copied to clipboard!");
+    const text = buildReportText();
+    if (!text) return;
+    navigator.clipboard?.writeText(text);
+    showToast("Report copied to clipboard");
   });
 
-  // Ask AI Agent button
+  $("downloadJsonBtn").addEventListener("click", () => {
+    if (!state.lastCalculation) return;
+    const blob = new Blob([JSON.stringify(state.lastCalculation, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "bayesmed_report.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("Downloaded bayesmed_report.json");
+  });
+
   $("sendToAgentBtn").addEventListener("click", () => {
     const inp = getInputs();
-    const prompt =
-      `For "${inp.disease_name}", a diagnostic test has ${inp.sensitivity}% sensitivity, ` +
-      `${inp.specificity}% specificity, and ${inp.prevalence}% disease prevalence. ` +
-      `A patient tested ${inp.test_result} in a cohort of ${inp.population_size.toLocaleString()} people. ` +
-      `Apply Bayes' theorem step by step and explain the clinical significance.`;
-    sendChatMessage(prompt);
+    sendChatMessage(
+      `For "${inp.disease_name}", a diagnostic test has ${inp.sensitivity}% sensitivity, ${inp.specificity}% specificity, and ${inp.prevalence}% disease prevalence. A patient tested ${inp.test_result} in a cohort of ${inp.population_size.toLocaleString()} people. Apply Bayes' theorem step by step and explain the clinical significance.`
+    );
   });
 
-  wireStarterCards();
-
-  $("chatForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    sendChatMessage($("chatInput").value);
-  });
-
+  wirePrompts();
+  $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChatMessage($("chatInput").value); });
   $("chatInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendChatMessage($("chatInput").value);
-    }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChatMessage($("chatInput").value); }
   });
 
   $("clearChatBtn").addEventListener("click", () => {
     state.sessionId = null;
     $("chatMessages").innerHTML = `
-      <div class="empty-chat">
-        <div class="empty-icon" aria-hidden="true">✨</div>
-        <h3>New diagnostic session ready</h3>
-        <p>Ask any question with sensitivity, specificity, and disease prevalence.</p>
-        <div class="starter-cards">
-          <button class="qp-card" data-prompt="A diagnostic test has 99% sensitivity, 95% specificity, and 1% disease prevalence. The patient tested positive. Explain the exact probability they actually have the disease.">
-            <strong>Classic Base-Rate Paradox</strong>
-            <span>99% sens · 95% spec · 1% prev · + result</span>
+      <div class="chat-empty">
+        <h3>New Session Ready</h3>
+        <p>Submit a clinical scenario with sensitivity, specificity, and prevalence.</p>
+        <div class="prompt-list">
+          <button class="prompt-item" data-prompt="A diagnostic test has 99% sensitivity, 95% specificity, and 1% disease prevalence. The patient tested positive. Explain the exact probability they actually have the disease.">
+            <span class="pi-title">Base-Rate Paradox Analysis</span>
+            <span class="pi-meta">Sens 99% · Spec 95% · Prev 1% · Positive</span>
           </button>
-          <button class="qp-card" data-prompt="With 99% sensitivity, 95% specificity, and 1% prevalence, what is the probability of disease after two consecutive positive tests?">
-            <strong>Confirmatory Double Testing</strong>
-            <span>Chain two independent positive tests</span>
+          <button class="prompt-item" data-prompt="With 99% sensitivity, 95% specificity, and 1% prevalence, what is the probability of disease after two consecutive positive tests?">
+            <span class="pi-title">Sequential Confirmatory Testing</span>
+            <span class="pi-meta">Two consecutive independent positive results</span>
           </button>
         </div>
-      </div>
-    `;
-    wireStarterCards();
+      </div>`;
+    wirePrompts();
   });
 
-  // Modal
-  const openModal = () => {
-    $("apiKeyInput").value = state.sessionApiKey;
-    $("keyModal").classList.remove("hidden");
-  };
+  const openModal = () => { $("apiKeyInput").value = state.sessionApiKey; $("keyModal").classList.remove("hidden"); };
   const closeModal = () => $("keyModal").classList.add("hidden");
   $("openKeyModalBtn").addEventListener("click", openModal);
   $("agentStatusBadge").addEventListener("click", openModal);
   $("closeKeyModalBtn").addEventListener("click", closeModal);
-  $("keyModal").addEventListener("click", (e) => {
-    if (e.target === $("keyModal")) closeModal();
-  });
+  $("keyModal").addEventListener("click", (e) => { if (e.target === $("keyModal")) closeModal(); });
   $("saveApiKeyBtn").addEventListener("click", () => {
     state.sessionApiKey = $("apiKeyInput").value.trim();
     updateStatusBadge();
     closeModal();
-    showToast(state.sessionApiKey ? "API key saved for this session" : "Session key cleared");
+    showToast(state.sessionApiKey ? "API key saved for session" : "Session key cleared");
   });
   $("clearApiKeyBtn").addEventListener("click", () => {
     state.sessionApiKey = "";

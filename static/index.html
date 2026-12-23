@@ -3,450 +3,514 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BayesMed Agent — Bayesian Medical Diagnostic Studio</title>
+  <title>BayesMed — Bayesian Clinical Diagnostic Engine</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,500;0,600;1,500&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true"></div>
-
+  <!-- Slim Enterprise Navigation Header -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 3v18M3 12h18" stroke-linecap="round" opacity="0.85"/>
-            <circle cx="12" cy="12" r="9"/>
-            <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <path d="M12 7v10M7 12h10" stroke-linecap="round"/>
           </svg>
         </div>
-        <div>
-          <h1>BayesMed <span>Agent</span></h1>
-          <p class="subtitle">Practical 2 · Bayes' Theorem Diagnostic Studio · Google ADK</p>
-        </div>
+        <span class="brand-name">BayesMed</span>
+        <span class="nav-sep" aria-hidden="true">/</span>
+        <span class="nav-context">Bayesian Diagnostic Engine</span>
       </div>
 
       <div class="topbar-actions">
-        <button id="agentStatusBadge" class="status-badge status-warn" type="button" title="Configure Gemini API Key">
-          <span class="dot"></span>
-          <span id="agentStatusText">Checking…</span>
+        <button id="agentStatusBadge" class="status-pill status-warn" type="button" title="Runtime & API key status">
+          <span class="status-dot"></span>
+          <span id="agentStatusText">Initializing…</span>
         </button>
-        <button id="copyReportBtn" class="btn btn-secondary btn-sm" type="button" title="Copy formatted report for lab submission">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span>Copy Report</span>
-        </button>
-        <button id="openKeyModalBtn" class="btn btn-secondary btn-sm" type="button">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/></svg>
+
+        <div class="btn-group">
+          <button id="copyReportBtn" class="btn btn-outline btn-sm" type="button" title="Copy formatted report">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Report</span>
+          </button>
+          <button id="downloadJsonBtn" class="btn btn-outline btn-sm" type="button" title="Download structured JSON output">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>JSON</span>
+          </button>
+        </div>
+
+        <button id="openKeyModalBtn" class="btn btn-outline btn-sm" type="button">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/></svg>
           <span>API Key</span>
         </button>
-        <button id="themeToggleBtn" class="icon-toggle" type="button" aria-label="Toggle dark mode" title="Toggle light / dark theme">
-          <svg id="sunIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <svg id="moonIcon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+
+        <button id="themeToggleBtn" class="icon-btn-outline" type="button" aria-label="Toggle color theme" title="Toggle light / dark mode">
+          <svg id="sunIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="moonIcon" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Presets Strip -->
-    <section class="presets-bar" aria-label="Clinical test presets">
-      <span class="presets-label">Scenarios</span>
-      <button class="preset-chip active" data-preset="rare">
-        <span class="chip-dot rose"></span>Rare Disease <em>99 / 95 / 1%</em>
-      </button>
-      <button class="preset-chip" data-preset="covid">
-        <span class="chip-dot teal"></span>Rapid Antigen <em>80 / 99 / 2%</em>
-      </button>
-      <button class="preset-chip" data-preset="mammogram">
-        <span class="chip-dot amber"></span>Mammogram <em>90 / 92 / 0.8%</em>
-      </button>
-      <button class="preset-chip" data-preset="clinic">
-        <span class="chip-dot indigo"></span>High-Risk Clinic <em>95 / 90 / 25%</em>
-      </button>
+  <main class="page">
+    <!-- Title Row & Scenario Selector -->
+    <section class="page-head">
+      <div>
+        <h1>Posterior Probability Analysis</h1>
+        <p class="page-desc">
+          Evaluate diagnostic test accuracy with exact Bayesian inference, natural-frequency contingency tables, and tool-verified Google ADK reasoning.
+        </p>
+      </div>
+      <div class="preset-strip" role="group" aria-label="Reference clinical scenarios">
+        <span class="preset-caption">Reference cases</span>
+        <button class="preset-btn active" data-preset="rare">Rare Disease</button>
+        <button class="preset-btn" data-preset="covid">Rapid Antigen</button>
+        <button class="preset-btn" data-preset="mammogram">Mammography</button>
+        <button class="preset-btn" data-preset="clinic">High-Risk Clinic</button>
+      </div>
     </section>
 
-    <div class="workspace-grid">
-      <!-- LEFT COLUMN: Interactive Diagnostic Studio -->
-      <section class="studio-col">
-        <!-- Hero Verdict Card with Radial Gauge -->
-        <div class="card hero-card">
-          <div id="fallacyAlert" class="alert-banner hidden" role="alert">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
-            <div>
-              <strong>Base-Rate Fallacy Detected:</strong>
-              Even with high test accuracy, low disease prevalence causes false alarms to outnumber true cases — keeping PPV below 50%.
-            </div>
-          </div>
-
-          <div class="hero-layout">
-            <div class="gauge-wrap">
-              <svg viewBox="0 0 140 140" class="gauge-svg" role="img" aria-label="Posterior probability gauge">
-                <circle cx="70" cy="70" r="56" class="gauge-track"/>
-                <circle cx="70" cy="70" r="56" id="gaugeArc" class="gauge-arc" stroke-dasharray="351.86" stroke-dashoffset="293"/>
-              </svg>
-              <div class="gauge-center">
-                <span id="heroKpiValue" class="gauge-value">16.67%</span>
-                <span id="gaugeTag" class="gauge-tag">PPV</span>
-              </div>
-            </div>
-
-            <div class="hero-details">
-              <div class="hero-heading-row">
-                <span class="eyebrow" id="heroKpiLabel">Posterior Probability · P(D | T⁺)</span>
-                <span class="prob-pill mono" id="heroKpiSub">0.166667</span>
-              </div>
-              <p class="hero-sentence" id="heroSentence">
-                If a patient tests <strong>positive</strong> for <strong>Rare Disease X</strong>, there is a <strong>16.67%</strong> chance they truly have the disease.
-              </p>
-
-              <div class="mini-kpi-row">
-                <div class="mini-kpi">
-                  <span class="mini-label">NPV · P(¬D | T⁻)</span>
-                  <strong id="npvValue" class="mono">99.99%</strong>
-                  <span id="residualSub" class="mini-sub">Residual risk 0.01%</span>
-                </div>
-                <div class="mini-kpi">
-                  <span class="mini-label">Positive LR⁺</span>
-                  <strong id="lrValue" class="mono">19.80×</strong>
-                  <span class="mini-sub">Rule-in strength</span>
-                </div>
-                <div class="mini-kpi">
-                  <span class="mini-label">Negative LR⁻</span>
-                  <strong id="lrNegSub" class="mono">0.0105×</strong>
-                  <span class="mini-sub">Rule-out strength</span>
-                </div>
-              </div>
-            </div>
-          </div>
+    <!-- Full-Width Executive KPI Strip -->
+    <section class="kpi-strip" aria-label="Key diagnostic metrics">
+      <div class="kpi-box kpi-primary">
+        <div class="kpi-top">
+          <span class="kpi-title" id="heroKpiLabel">Posterior Probability · P(D | T⁺)</span>
+          <span class="kpi-tag" id="gaugeTag">PPV</span>
         </div>
+        <div class="kpi-main">
+          <span class="kpi-figure mono" id="heroKpiValue">16.67%</span>
+          <span class="kpi-delta mono" id="priorDelta">+15.67 pp vs prior</span>
+        </div>
+        <div class="kpi-meter">
+          <div id="heroMeterFill" class="kpi-meter-fill" style="width: 16.67%;"></div>
+        </div>
+        <div class="kpi-foot">
+          <span id="heroKpiSub" class="mono">P = 0.166667</span>
+          <span id="diseaseEcho">Rare Disease X</span>
+        </div>
+      </div>
 
-        <!-- Controls Card -->
-        <div class="card">
-          <div class="card-header">
-            <h2>Diagnostic Test Parameters</h2>
+      <div class="kpi-box">
+        <div class="kpi-top">
+          <span class="kpi-title">Negative Predictive Value</span>
+          <span class="kpi-tag neutral">NPV</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-figure mono" id="npvValue">99.99%</span>
+        </div>
+        <div class="kpi-foot">
+          <span id="residualSub">Residual risk 0.01%</span>
+          <span class="mono">P(¬D | T⁻)</span>
+        </div>
+      </div>
+
+      <div class="kpi-box">
+        <div class="kpi-top">
+          <span class="kpi-title">Likelihood Ratio (LR⁺)</span>
+          <span class="kpi-tag neutral" id="lrStrengthTag">Strong</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-figure mono" id="lrValue">19.80×</span>
+        </div>
+        <div class="kpi-foot">
+          <span class="mono" id="lrNegSub">LR⁻ 0.0105×</span>
+          <span>Diagnostic odds</span>
+        </div>
+      </div>
+
+      <div class="kpi-box">
+        <div class="kpi-top">
+          <span class="kpi-title">True Positives in T⁺</span>
+          <span class="kpi-tag neutral" id="cohortBadge">N = 10,000</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-figure mono" id="posPrecisionVal">16.7%</span>
+        </div>
+        <div class="kpi-foot">
+          <span id="posCountsSub" class="mono">99 TP · 495 FP</span>
+          <span id="totalPosVal">594 positive</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clinical Interpretation Callout -->
+    <section id="interpretationBar" class="callout callout-info" role="status">
+      <div class="callout-icon" id="calloutIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div class="callout-text">
+        <strong id="calloutTitle">Base-Rate Effect Notice</strong>
+        <span id="heroSentence">Given a positive test result for Rare Disease X, the posterior probability of disease is 16.67%.</span>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Analytical Workspace -->
+    <div class="workspace">
+      <!-- Left Primary Column -->
+      <div class="main-col">
+        <!-- Parameters Panel -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Model Parameters</h2>
+              <p class="panel-desc">Adjust diagnostic accuracy metrics and baseline prevalence in real time.</p>
+            </div>
             <div class="segmented" role="group" aria-label="Observed test result">
               <button id="resPosBtn" class="seg-btn active" type="button" data-result="positive">Positive (+)</button>
               <button id="resNegBtn" class="seg-btn" type="button" data-result="negative">Negative (−)</button>
             </div>
           </div>
 
-          <div class="form-row-inline">
-            <label class="text-field">
-              <span>Condition / Disease Name</span>
-              <input id="diseaseName" type="text" value="Rare Disease X" placeholder="e.g., Rare Viral Infection" />
+          <div class="param-meta-row">
+            <label class="field">
+              <span>Condition Label</span>
+              <input id="diseaseName" type="text" value="Rare Disease X" placeholder="e.g., Condition Name" />
             </label>
-            <label class="text-field pop-field">
-              <span>Cohort Size (N)</span>
+            <label class="field">
+              <span>Population Size (N)</span>
               <input id="populationSize" type="number" min="10" max="1000000" step="100" value="10000" />
             </label>
           </div>
 
-          <div class="sliders">
-            <div class="slider-group">
-              <div class="slider-label-row">
-                <label for="sensSlider"><span class="color-dot teal"></span>Sensitivity <span class="math-hint">P(T⁺ | D)</span></label>
-                <div class="num-wrap teal-focus">
+          <div class="slider-grid">
+            <div class="slider-item">
+              <div class="slider-top">
+                <label for="sensSlider">Sensitivity <span class="sym">P(T⁺ | D)</span></label>
+                <div class="num-input">
                   <input id="sensNum" type="number" min="0" max="100" step="0.1" value="99" />
                   <span>%</span>
                 </div>
               </div>
-              <input id="sensSlider" type="range" min="0" max="100" step="0.1" value="99" class="range teal" />
-              <div class="slider-meta">
-                <span>True positive rate — detects actual cases</span>
-                <span class="mono" id="fnrHint">FNR: 1.0%</span>
+              <input id="sensSlider" type="range" min="0" max="100" step="0.1" value="99" class="range range-teal" />
+              <div class="slider-foot">
+                <span>True positive rate</span>
+                <span class="mono" id="fnrHint">FNR 1.0%</span>
               </div>
             </div>
 
-            <div class="slider-group">
-              <div class="slider-label-row">
-                <label for="specSlider"><span class="color-dot indigo"></span>Specificity <span class="math-hint">P(T⁻ | ¬D)</span></label>
-                <div class="num-wrap indigo-focus">
+            <div class="slider-item">
+              <div class="slider-top">
+                <label for="specSlider">Specificity <span class="sym">P(T⁻ | ¬D)</span></label>
+                <div class="num-input">
                   <input id="specNum" type="number" min="0" max="100" step="0.1" value="95" />
                   <span>%</span>
                 </div>
               </div>
-              <input id="specSlider" type="range" min="0" max="100" step="0.1" value="95" class="range indigo" />
-              <div class="slider-meta">
-                <span>True negative rate — clears healthy people</span>
-                <span class="mono" id="fprHint">FPR: 5.0%</span>
+              <input id="specSlider" type="range" min="0" max="100" step="0.1" value="95" class="range range-slate" />
+              <div class="slider-foot">
+                <span>True negative rate</span>
+                <span class="mono" id="fprHint">FPR 5.0%</span>
               </div>
             </div>
 
-            <div class="slider-group">
-              <div class="slider-label-row">
-                <label for="prevSlider"><span class="color-dot amber"></span>Disease Prevalence <span class="math-hint">P(D)</span></label>
-                <div class="num-wrap amber-focus">
+            <div class="slider-item">
+              <div class="slider-top">
+                <label for="prevSlider">Prevalence <span class="sym">P(D)</span></label>
+                <div class="num-input">
                   <input id="prevNum" type="number" min="0.01" max="99.9" step="0.01" value="1" />
                   <span>%</span>
                 </div>
               </div>
-              <input id="prevSlider" type="range" min="0.01" max="50" step="0.05" value="1" class="range amber" />
-              <div class="slider-meta">
-                <span>Prior probability in the tested population</span>
-                <span class="mono" id="healthyHint">Healthy: 99.0%</span>
+              <input id="prevSlider" type="range" min="0.01" max="50" step="0.05" value="1" class="range range-amber" />
+              <div class="slider-foot">
+                <span>Prior probability</span>
+                <span class="mono" id="healthyHint">P(¬D) 99.0%</span>
               </div>
             </div>
           </div>
 
-          <div class="card-footer-actions">
-            <span class="footer-tip">Changes update every visualization instantly.</span>
-            <button id="sendToAgentBtn" class="btn btn-primary" type="button">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg>
-              <span>Ask AI Agent to Explain</span>
+          <div class="panel-foot">
+            <span class="foot-note">Deterministic calculation synced across all views</span>
+            <button id="sendToAgentBtn" class="btn btn-primary btn-sm" type="button">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Interpret with Agent</span>
             </button>
           </div>
-        </div>
+        </section>
 
-        <!-- Tabbed Analytical Visualizations Card -->
-        <div class="card viz-card">
-          <div class="tabs-bar" role="tablist" aria-label="Analytical views">
-            <button class="tab-btn active" role="tab" aria-selected="true" data-tab="frequencies">100-Person Grid &amp; Matrix</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-tab="formula">Bayes Formula</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-tab="curve">PPV / NPV Curve</button>
+        <!-- Tabbed Evidence Panel -->
+        <section class="panel panel-flush">
+          <div class="tabs-header" role="tablist" aria-label="Diagnostic analysis tabs">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-tab="contingency">Contingency &amp; Distribution</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="derivation">Mathematical Proof</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="curve">Predictive Curve</button>
             <button class="tab-btn" role="tab" aria-selected="false" data-tab="sequential">Sequential Tests</button>
           </div>
 
-          <!-- TAB 1: Icon Array & Matrix -->
-          <div id="tab-frequencies" class="tab-panel active">
-            <div class="panel-header-row">
+          <!-- TAB 1: Marginal 2x2 Contingency Table + 100-unit grid -->
+          <div id="tab-contingency" class="tab-panel active">
+            <div class="sub-head">
               <div>
-                <h3>Natural Frequency Breakdown</h3>
-                <p class="panel-sub">Visualizing outcomes scaled to 100 people (<span id="cohortPill">Out of 10,000 total</span>)</p>
+                <h3>2×2 Diagnostic Contingency Table</h3>
+                <p id="cohortSubtitle">Expected frequencies across a cohort of 10,000 individuals.</p>
               </div>
-              <label class="switch-label">
+              <label class="toggle-inline">
                 <input id="highlightPosToggle" type="checkbox" />
-                <span>Focus positives only</span>
+                <span>Isolate positive tests</span>
               </label>
             </div>
 
-            <div class="waffle-wrap">
-              <div id="iconGrid" class="icon-grid" aria-label="100-person outcome grid"></div>
-              <div class="matrix-compact">
-                <div class="matrix-cell tp">
-                  <span class="cell-tag">True Positives (TP)</span>
-                  <strong id="tpVal">99</strong>
-                  <span class="cell-desc">Sick &amp; tested +</span>
-                </div>
-                <div class="matrix-cell fp">
-                  <span class="cell-tag">False Positives (FP)</span>
-                  <strong id="fpVal">495</strong>
-                  <span class="cell-desc">Healthy &amp; tested +</span>
-                </div>
-                <div class="matrix-cell fn">
-                  <span class="cell-tag">False Negatives (FN)</span>
-                  <strong id="fnVal">1</strong>
-                  <span class="cell-desc">Sick &amp; tested −</span>
-                </div>
-                <div class="matrix-cell tn">
-                  <span class="cell-tag">True Negatives (TN)</span>
-                  <strong id="tnVal">9,405</strong>
-                  <span class="cell-desc">Healthy &amp; tested −</span>
-                </div>
-              </div>
+            <div class="table-scroll">
+              <table class="contingency-table">
+                <thead>
+                  <tr>
+                    <th class="corner-cell">Test Outcome</th>
+                    <th>Disease Present (D)</th>
+                    <th>Disease Absent (¬D)</th>
+                    <th>Row Total</th>
+                    <th class="metric-col">Predictive Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th class="row-head"><span class="row-dot tp"></span>Positive (T⁺)</th>
+                    <td class="cell-tp"><strong id="tblTp">99</strong><span>True Positive</span></td>
+                    <td class="cell-fp"><strong id="tblFp">495</strong><span>False Positive</span></td>
+                    <td class="cell-total mono" id="tblPosTot">594</td>
+                    <td class="cell-metric mono" id="tblPpv">PPV 16.67%</td>
+                  </tr>
+                  <tr>
+                    <th class="row-head"><span class="row-dot fn"></span>Negative (T⁻)</th>
+                    <td class="cell-fn"><strong id="tblFn">1</strong><span>False Negative</span></td>
+                    <td class="cell-tn"><strong id="tblTn">9,405</strong><span>True Negative</span></td>
+                    <td class="cell-total mono" id="tblNegTot">9,406</td>
+                    <td class="cell-metric mono" id="tblNpv">NPV 99.99%</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th>Column Total</th>
+                    <td class="mono" id="tblDiseaseTot">100</td>
+                    <td class="mono" id="tblHealthyTot">9,900</td>
+                    <td class="mono" id="tblGrandTot">10,000</td>
+                    <td class="mono" id="tblSensSpec">Sens 99.0% · Spec 95.0%</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
 
-            <div class="bar-section">
-              <div class="bar-header">
-                <span>Among everyone who tested <strong>Positive (<span id="totalPosVal">594</span>)</strong>:</span>
-                <span id="posSplitText" class="mono">16.7% TP vs 83.3% FP</span>
+            <div class="dist-section">
+              <div class="dist-header">
+                <span class="dist-title">Normalized 100-Person Distribution</span>
+                <span class="mono dist-split" id="posSplitText">16.7% TP vs 83.3% FP among positives</span>
               </div>
-              <div class="stacked-bar">
+              <div class="dist-layout">
+                <div id="iconGrid" class="unit-grid" aria-label="100-person outcome matrix"></div>
+                <div class="dist-legend">
+                  <div class="leg-item"><i class="sw tp"></i><span>True Positive</span><strong id="legTp" class="mono">1%</strong></div>
+                  <div class="leg-item"><i class="sw fp"></i><span>False Positive</span><strong id="legFp" class="mono">5%</strong></div>
+                  <div class="leg-item"><i class="sw fn"></i><span>False Negative</span><strong id="legFn" class="mono">0%</strong></div>
+                  <div class="leg-item"><i class="sw tn"></i><span>True Negative</span><strong id="legTn" class="mono">94%</strong></div>
+                </div>
+              </div>
+              <div class="stacked-bar" aria-label="Positive test composition bar">
                 <div id="tpBar" class="bar-tp" style="width: 16.67%;"></div>
                 <div id="fpBar" class="bar-fp" style="width: 83.33%;"></div>
-              </div>
-              <div class="legend-row">
-                <span><i class="swatch tp"></i> True Positives</span>
-                <span><i class="swatch fp"></i> False Positives</span>
-                <span><i class="swatch fn"></i> False Negatives</span>
-                <span><i class="swatch tn"></i> True Negatives</span>
               </div>
             </div>
           </div>
 
-          <!-- TAB 2: Pretty Bayes Equation -->
-          <div id="tab-formula" class="tab-panel">
-            <div class="panel-header-row">
+          <!-- TAB 2: Academic Bayes Derivation -->
+          <div id="tab-derivation" class="tab-panel">
+            <div class="sub-head">
               <div>
-                <h3>Color-Coded Bayes' Theorem Equation</h3>
-                <p class="panel-sub">Exact mathematical substitution using your live parameters</p>
+                <h3>Bayes' Theorem Derivation</h3>
+                <p>Symbolic definition and exact numerical substitution from the diagnostic engine.</p>
               </div>
-              <span class="pill subtle mono" id="formulaOutcomeBadge">Positive Test</span>
+              <span class="tag-mono" id="formulaOutcomeBadge">P(D | T⁺)</span>
             </div>
 
-            <div class="equation-card">
-              <div class="eq-line">
-                <span class="eq-lhs" id="eqLhs">P(D | T⁺)</span>
-                <span class="eq-op">=</span>
-                <div class="eq-fraction">
-                  <div class="eq-num" id="eqSymbolicNum">
-                    <span class="tok-teal">P(T⁺ | D)</span> · <span class="tok-amber">P(D)</span>
+            <div class="proof-box">
+              <div class="eq-row">
+                <span class="eq-lhs math-serif" id="eqLhs">P(D | T⁺)</span>
+                <span class="eq-eq">=</span>
+                <div class="eq-frac">
+                  <div class="eq-num math-serif" id="eqSymbolicNum">
+                    <span class="t-teal">P(T⁺ | D)</span> · <span class="t-amber">P(D)</span>
                   </div>
-                  <div class="eq-den" id="eqSymbolicDen">
-                    <span class="tok-teal">P(T⁺ | D)</span> · <span class="tok-amber">P(D)</span> + <span class="tok-rose">P(T⁺ | ¬D)</span> · P(¬D)
+                  <div class="eq-den math-serif" id="eqSymbolicDen">
+                    <span class="t-teal">P(T⁺ | D)</span> · <span class="t-amber">P(D)</span> + <span class="t-rose">P(T⁺ | ¬D)</span> · P(¬D)
                   </div>
                 </div>
               </div>
 
-              <div class="eq-divider"></div>
+              <div class="eq-sep"></div>
 
-              <div class="eq-line">
-                <span class="eq-lhs muted" id="eqLhs2">Substituted</span>
-                <span class="eq-op">=</span>
-                <div class="eq-fraction">
+              <div class="eq-row">
+                <span class="eq-lhs label-caps">Values</span>
+                <span class="eq-eq">=</span>
+                <div class="eq-frac">
                   <div class="eq-num mono" id="eqValNum"></div>
                   <div class="eq-den mono" id="eqValDen"></div>
                 </div>
               </div>
 
-              <div class="eq-divider"></div>
+              <div class="eq-sep"></div>
 
-              <div class="eq-result-row">
-                <span class="eq-op">=</span>
-                <div class="eq-result-frac mono" id="eqFinalFrac"></div>
-                <span class="eq-op">=</span>
-                <span class="eq-final-pill mono" id="eqFinalPct">16.67%</span>
+              <div class="eq-row">
+                <span class="eq-lhs label-caps">Result</span>
+                <span class="eq-eq">=</span>
+                <span class="eq-ratio mono" id="eqFinalFrac"></span>
+                <span class="eq-eq">=</span>
+                <span class="eq-answer mono" id="eqFinalPct">16.67%</span>
               </div>
             </div>
 
-            <details class="raw-steps-details" open>
-              <summary>Plain-text step-by-step trace (from Python ADK tool)</summary>
-              <pre id="stepByStep" class="step-output"></pre>
-            </details>
+            <div class="audit-log">
+              <div class="audit-log-head">Step-by-Step Computation Trace</div>
+              <pre id="stepByStep" class="code-trace"></pre>
+            </div>
           </div>
 
-          <!-- TAB 3: Interactive Prevalence Curve -->
+          <!-- TAB 3: Publication Curve -->
           <div id="tab-curve" class="tab-panel">
-            <div class="panel-header-row">
+            <div class="sub-head">
               <div>
-                <h3>Prevalence vs. Predictive Value</h3>
-                <p class="panel-sub">Hover to inspect exact values — <strong>click anywhere on the chart</strong> to move prevalence!</p>
+                <h3>Predictive Value vs. Disease Prevalence</h3>
+                <p>Hover for exact coordinates. Click any point along the horizontal axis to update prevalence.</p>
               </div>
-              <span class="pill amber-pill mono" id="curveCurrentPill">P(D) = 1.00%</span>
+              <span class="tag-mono" id="curveCurrentPill">P(D) = 1.00%</span>
             </div>
-            <div class="chart-wrap">
-              <svg id="curveSvg" viewBox="0 0 600 270" class="curve-svg" role="img" aria-label="PPV and NPV curve across disease prevalence"></svg>
+
+            <div class="chart-frame">
+              <svg id="curveSvg" viewBox="0 0 640 280" class="curve-svg" role="img" aria-label="PPV and NPV curve across prevalence"></svg>
               <div id="curveTooltip" class="chart-tooltip hidden"></div>
             </div>
-            <div class="legend-row center">
-              <span><i class="swatch tp"></i> PPV · P(D | T⁺)</span>
-              <span><i class="swatch indigo"></i> NPV · P(¬D | T⁻)</span>
-              <span><i class="swatch amber"></i> Current Prevalence</span>
+
+            <div class="chart-legend">
+              <span><i class="sw tp"></i> PPV · P(D | T⁺)</span>
+              <span><i class="sw slate"></i> NPV · P(¬D | T⁻)</span>
+              <span><i class="sw amber"></i> Current P(D)</span>
             </div>
           </div>
 
-          <!-- TAB 4: Sequential Confirmatory Testing -->
+          <!-- TAB 4: Sequential Updating -->
           <div id="tab-sequential" class="tab-panel">
-            <div class="panel-header-row">
+            <div class="sub-head">
               <div>
-                <h3>Sequential Confirmatory Testing</h3>
-                <p class="panel-sub">Each test's posterior becomes the next test's prior (assuming conditional independence).</p>
+                <h3>Sequential Bayesian Updating</h3>
+                <p>Posterior probability after each independent test serves as the prior for the next.</p>
               </div>
-              <span class="pill mono" id="seqFinalPill">Final: —</span>
+              <span class="tag-mono" id="seqFinalPill">Final: —</span>
             </div>
 
-            <div class="seq-controls">
-              <button id="addSeqPos" class="btn btn-sm btn-teal" type="button">+ Positive</button>
-              <button id="addSeqNeg" class="btn btn-sm btn-rose" type="button">+ Negative</button>
-              <span class="seq-divider"></span>
-              <button class="btn btn-sm btn-ghost seq-preset" data-seq="pos,pos">2× Positive</button>
-              <button class="btn btn-sm btn-ghost seq-preset" data-seq="pos,pos,pos">3× Positive</button>
-              <button class="btn btn-sm btn-ghost seq-preset" data-seq="pos,neg">+ then −</button>
-              <button id="resetSeq" class="btn btn-sm btn-ghost" type="button">Reset</button>
+            <div class="seq-toolbar">
+              <button id="addSeqPos" class="btn btn-outline btn-sm" type="button">+ Positive</button>
+              <button id="addSeqNeg" class="btn btn-outline btn-sm" type="button">+ Negative</button>
+              <span class="tb-sep"></span>
+              <button class="btn btn-ghost btn-sm seq-preset" data-seq="pos,pos">2× Positive</button>
+              <button class="btn btn-ghost btn-sm seq-preset" data-seq="pos,pos,pos">3× Positive</button>
+              <button class="btn btn-ghost btn-sm seq-preset" data-seq="pos,neg">+ then −</button>
+              <button id="resetSeq" class="btn btn-ghost btn-sm" type="button">Reset</button>
             </div>
 
-            <div id="seqTimeline" class="seq-timeline"></div>
+            <div class="table-scroll">
+              <table class="seq-table">
+                <thead>
+                  <tr>
+                    <th>Step</th>
+                    <th>Outcome</th>
+                    <th>Prior</th>
+                    <th>Posterior</th>
+                    <th class="meter-col">Probability Progression</th>
+                  </tr>
+                </thead>
+                <tbody id="seqTimeline"></tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <!-- RIGHT COLUMN: Google ADK Gemini Agent Chat -->
-      <aside class="chat-col">
-        <div class="card chat-card">
-          <div class="chat-header">
-            <div class="chat-title-wrap">
-              <div class="agent-orb" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg>
-              </div>
+      <!-- Right Copilot Column: Google ADK Agent -->
+      <aside class="copilot-col">
+        <div class="panel copilot-panel">
+          <div class="copilot-head">
+            <div class="copilot-title">
+              <span class="copilot-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" opacity="0"/><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5" stroke-linecap="round"/></svg>
+              </span>
               <div>
-                <h2>Google ADK Agent</h2>
-                <p class="chat-model-line">
-                  <code id="modelName">gemini-3.8-flash</code> · 3 Bayes tools connected
-                </p>
+                <h2>ADK Clinical Assistant</h2>
+                <p class="copilot-sub"><code id="modelName">gemini-3.8-flash</code> · Deterministic tool calling</p>
               </div>
             </div>
-            <button id="clearChatBtn" class="btn btn-sm btn-ghost" type="button">New Chat</button>
+            <button id="clearChatBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
           </div>
 
-          <div id="chatMessages" class="chat-messages" aria-live="polite">
-            <div class="empty-chat">
-              <div class="empty-icon" aria-hidden="true">✨</div>
-              <h3>Ask your diagnostic reasoning agent</h3>
-              <p>Every calculation is executed by exact Python tools via Google ADK — never guessed by the LLM.</p>
-              <div class="starter-cards">
-                <button class="qp-card" data-prompt="A diagnostic test has 99% sensitivity, 95% specificity, and 1% disease prevalence. The patient tested positive. Explain the exact probability they actually have the disease.">
-                  <strong>Classic Base-Rate Paradox</strong>
-                  <span>99% sens · 95% spec · 1% prev · + result</span>
+          <div id="chatMessages" class="chat-body" aria-live="polite">
+            <div class="chat-empty">
+              <h3>Tool-Verified Diagnostic Reasoning</h3>
+              <p>Submit a clinical scenario in natural language. All probability computations run through exact Python tools via Google ADK.</p>
+              <div class="prompt-list">
+                <button class="prompt-item" data-prompt="A diagnostic test has 99% sensitivity, 95% specificity, and 1% disease prevalence. The patient tested positive. Explain the exact probability they actually have the disease.">
+                  <span class="pi-title">Base-Rate Paradox Analysis</span>
+                  <span class="pi-meta">Sens 99% · Spec 95% · Prev 1% · Positive</span>
                 </button>
-                <button class="qp-card" data-prompt="With 99% sensitivity, 95% specificity, and 1% prevalence, what is the probability of disease after two consecutive positive tests?">
-                  <strong>Confirmatory Double Testing</strong>
-                  <span>Chain two independent positive tests</span>
+                <button class="prompt-item" data-prompt="With 99% sensitivity, 95% specificity, and 1% prevalence, what is the probability of disease after two consecutive positive tests?">
+                  <span class="pi-title">Sequential Confirmatory Testing</span>
+                  <span class="pi-meta">Two consecutive independent positive results</span>
                 </button>
-                <button class="qp-card" data-prompt="Compare PPV and NPV for a test with 95% sensitivity and 95% specificity across prevalences of 0.1%, 1%, 10%, and 50%.">
-                  <strong>Screening vs. High-Risk Clinic</strong>
-                  <span>Compare PPV across 4 prevalence rates</span>
+                <button class="prompt-item" data-prompt="Compare PPV and NPV for a test with 95% sensitivity and 95% specificity across prevalences of 0.1%, 1%, 10%, and 50%.">
+                  <span class="pi-title">Prevalence Sensitivity Table</span>
+                  <span class="pi-meta">Compare screening vs. high-risk populations</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <form id="chatForm" class="chat-input-wrap">
+          <form id="chatForm" class="chat-composer">
             <textarea
               id="chatInput"
               rows="2"
-              placeholder="Ask about sensitivity, specificity, prevalence… (Enter to send)"
+              placeholder="Ask about sensitivity, specificity, or disease prevalence…"
             ></textarea>
-            <button id="sendBtn" class="btn btn-primary send-btn" type="submit" aria-label="Send message">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            <button id="sendBtn" class="btn btn-primary send-btn" type="submit" aria-label="Send query">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             </button>
           </form>
         </div>
-
-        <p class="disclaimer">
-          Educational &amp; statistical decision-support only — not a substitute for clinical medical advice.
-        </p>
       </aside>
     </div>
+
+    <footer class="page-footer">
+      <span>BayesMed Diagnostic Engine · Practical 2 (Google ADK &amp; Gemini API)</span>
+      <span>For educational and statistical analysis only — not a substitute for clinical medical judgment.</span>
+    </footer>
   </main>
 
-  <!-- Toast notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- API Key Modal -->
+  <!-- API Key Configuration Modal -->
   <div id="keyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
     <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="keyModalTitle">Configure Google Gemini API Key</h3>
-        <button id="closeKeyModalBtn" class="icon-btn" type="button" aria-label="Close">×</button>
+      <div class="modal-head">
+        <h3 id="keyModalTitle">Google Gemini API Key</h3>
+        <button id="closeKeyModalBtn" class="modal-close" type="button" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <p class="modal-desc">
-        All interactive Bayes visualizations run locally without a key. To chat with the live <strong>Google ADK Gemini Agent</strong>, paste a key from
-        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.
+        All mathematical calculations run independently. Provide a key from
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
+        to enable live reasoning through the Google ADK assistant.
       </p>
-      <p class="modal-note">
-        🔒 Held only in browser memory for this session (never written to disk or logged). For permanent setup, set <code>GOOGLE_API_KEY</code> in <code>bayes_medical_agent/.env</code>.
-      </p>
-      <label class="text-field">
+      <div class="modal-security">
+        Stored strictly in memory for the current session — never written to disk or logged. For persistent local use, set <code>GOOGLE_API_KEY</code> in <code>bayes_medical_agent/.env</code>.
+      </div>
+      <label class="field">
         <span>GOOGLE_API_KEY</span>
         <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
       </label>
-      <div class="modal-actions">
-        <button id="clearApiKeyBtn" class="btn btn-ghost" type="button">Clear Key</button>
-        <button id="saveApiKeyBtn" class="btn btn-primary" type="button">Save for Session</button>
+      <div class="modal-foot">
+        <button id="clearApiKeyBtn" class="btn btn-outline btn-sm" type="button">Clear</button>
+        <button id="saveApiKeyBtn" class="btn btn-primary btn-sm" type="button">Save for Session</button>
       </div>
     </div>
   </div>
