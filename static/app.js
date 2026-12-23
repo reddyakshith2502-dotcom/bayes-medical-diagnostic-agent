@@ -759,4 +759,209 @@ document.addEventListener("DOMContentLoaded", () => {
   paintAllSliders();
   checkHealth();
   refreshAllCalculations();
+  initCrazyBackground();
 });
+
+/* ==========================================================================
+   Interactive Bayesian Constellation & Probability Wave Background
+   ========================================================================== */
+function initCrazyBackground() {
+  const canvas = $("bgCanvas");
+  const stage = document.querySelector(".bg-stage");
+  const toggleBtn = $("fxToggleBtn");
+  if (!canvas || !stage) return;
+
+  const ctx = canvas.getContext("2d");
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let fxEnabled = localStorage.getItem("bayesmed_fx") !== "off" && !prefersReduced;
+  let rafId = null;
+  let w = 0, h = 0;
+
+  const mouse = { x: -9999, y: -9999, active: false };
+  const ripples = [];
+  const nodes = [];
+  const NODE_COUNT = 68;
+  const LINK_DIST = 155;
+  const MOUSE_DIST = 200;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function seedNodes() {
+    nodes.length = 0;
+    for (let i = 0; i < NODE_COUNT; i++) {
+      const palette = i % 5 === 0 ? "accent" : i % 3 === 0 ? "indigo" : "teal";
+      nodes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: 1.5 + Math.random() * 2.2,
+        phase: Math.random() * Math.PI * 2,
+        type: palette,
+      });
+    }
+  }
+
+  function colorFor(type, isDark, alpha) {
+    if (type === "accent") return isDark ? `rgba(251, 191, 36, ${alpha})` : `rgba(180, 83, 9, ${alpha})`;
+    if (type === "indigo") return isDark ? `rgba(129, 140, 248, ${alpha})` : `rgba(79, 70, 229, ${alpha})`;
+    return isDark ? `rgba(45, 212, 191, ${alpha})` : `rgba(13, 148, 136, ${alpha})`;
+  }
+
+  function frame(now) {
+    if (!fxEnabled) return;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    ctx.clearRect(0, 0, w, h);
+
+    // Update & draw click probability ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 4.2;
+      rp.alpha *= 0.962;
+      if (rp.alpha < 0.02) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = isDark
+        ? `rgba(45, 212, 191, ${rp.alpha})`
+        : `rgba(15, 118, 110, ${rp.alpha * 0.85})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
+    // Move nodes smoothly + gentle mouse pull
+    for (const n of nodes) {
+      n.x += n.vx;
+      n.y += n.vy;
+      if (n.x < -20) n.x = w + 20;
+      if (n.x > w + 20) n.x = -20;
+      if (n.y < -20) n.y = h + 20;
+      if (n.y > h + 20) n.y = -20;
+
+      if (mouse.active) {
+        const dx = mouse.x - n.x;
+        const dy = mouse.y - n.y;
+        const d = Math.hypot(dx, dy);
+        if (d < MOUSE_DIST && d > 1) {
+          const pull = (1 - d / MOUSE_DIST) * 0.015;
+          n.vx += (dx / d) * pull;
+          n.vy += (dy / d) * pull;
+        }
+      }
+
+      // Soft speed clamp
+      const speed = Math.hypot(n.vx, n.vy);
+      if (speed > 0.9) {
+        n.vx = (n.vx / speed) * 0.9;
+        n.vy = (n.vy / speed) * 0.9;
+      }
+    }
+
+    // Draw Bayesian network connections
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < LINK_DIST) {
+          const strength = (1 - d / LINK_DIST) * (isDark ? 0.34 : 0.22);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = isDark
+            ? `rgba(94, 234, 212, ${strength})`
+            : `rgba(15, 118, 110, ${strength})`;
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+      }
+
+      // Mouse tether lines
+      if (mouse.active) {
+        const dm = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+        if (dm < MOUSE_DIST) {
+          const s = (1 - dm / MOUSE_DIST) * (isDark ? 0.55 : 0.35);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(mouse.x, mouse.y);
+          ctx.strokeStyle = colorFor(a.type, isDark, s);
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Draw glowing nodes
+    const t = now * 0.002;
+    for (const n of nodes) {
+      const pulse = 0.82 + 0.18 * Math.sin(t + n.phase);
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = colorFor(n.type, isDark, isDark ? 0.85 : 0.65);
+      ctx.fill();
+
+      // Subtle halo
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r * pulse * 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = colorFor(n.type, isDark, isDark ? 0.14 : 0.08);
+      ctx.fill();
+    }
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function applyFxState() {
+    stage.classList.toggle("fx-off", !fxEnabled);
+    if (toggleBtn) toggleBtn.classList.toggle("active-fx", fxEnabled);
+    if (fxEnabled) {
+      if (!rafId) rafId = requestAnimationFrame(frame);
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+      ctx.clearRect(0, 0, w, h);
+    }
+  }
+
+  window.addEventListener("resize", () => { resize(); seedNodes(); });
+  window.addEventListener("mousemove", (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+  });
+  window.addEventListener("mouseleave", () => { mouse.active = false; });
+  window.addEventListener("click", (e) => {
+    if (!fxEnabled) return;
+    ripples.push({ x: e.clientX, y: e.clientY, r: 8, alpha: 0.55 });
+    if (ripples.length > 6) ripples.shift();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    } else if (!document.hidden && fxEnabled && !rafId) {
+      rafId = requestAnimationFrame(frame);
+    }
+  });
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      fxEnabled = !fxEnabled;
+      localStorage.setItem("bayesmed_fx", fxEnabled ? "on" : "off");
+      applyFxState();
+      showToast(fxEnabled ? "Interactive background enabled" : "Background FX paused");
+    });
+  }
+
+  resize();
+  seedNodes();
+  applyFxState();
+}

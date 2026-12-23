@@ -95,6 +95,136 @@ html, body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
+  overflow-x: hidden;
+}
+
+/* ==========================================================================
+   Interactive Aurora + Architectural Grid + Bayesian Constellation Canvas
+   ========================================================================== */
+.bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+  transition: background 0.35s ease;
+}
+
+.aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(95px);
+  opacity: 0.62;
+  will-change: transform;
+}
+
+.aurora-1 {
+  width: 62vw;
+  height: 62vw;
+  top: -22vw;
+  left: -14vw;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.55) 0%, rgba(14, 165, 233, 0.25) 45%, transparent 72%);
+  animation: driftA 22s ease-in-out infinite alternate;
+}
+
+.aurora-2 {
+  width: 58vw;
+  height: 58vw;
+  bottom: -24vw;
+  right: -12vw;
+  background: radial-gradient(circle, rgba(79, 70, 229, 0.5) 0%, rgba(168, 85, 247, 0.24) 48%, transparent 72%);
+  animation: driftB 26s ease-in-out infinite alternate;
+}
+
+.aurora-3 {
+  width: 44vw;
+  height: 44vw;
+  top: 28vh;
+  left: 34vw;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.35) 0%, rgba(217, 119, 6, 0.16) 50%, transparent 74%);
+  animation: driftC 19s ease-in-out infinite alternate;
+}
+
+[data-theme="dark"] .aurora {
+  opacity: 0.72;
+  filter: blur(110px);
+}
+
+[data-theme="dark"] .aurora-1 {
+  background: radial-gradient(circle, rgba(20, 184, 166, 0.52) 0%, rgba(14, 165, 233, 0.3) 45%, transparent 72%);
+}
+
+[data-theme="dark"] .aurora-2 {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.55) 0%, rgba(236, 72, 153, 0.25) 48%, transparent 72%);
+}
+
+[data-theme="dark"] .aurora-3 {
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.35) 0%, rgba(245, 158, 11, 0.16) 52%, transparent 75%);
+}
+
+@keyframes driftA {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(14vw, 9vh, 0) scale(1.16); }
+  100% { transform: translate3d(6vw, 18vh, 0) scale(0.95); }
+}
+
+@keyframes driftB {
+  0%   { transform: translate3d(0, 0, 0) scale(1.05); }
+  50%  { transform: translate3d(-16vw, -12vh, 0) scale(0.92); }
+  100% { transform: translate3d(-8vw, -22vh, 0) scale(1.18); }
+}
+
+@keyframes driftC {
+  0%   { transform: translate3d(0, 0, 0) scale(0.9); }
+  50%  { transform: translate3d(-12vw, -10vh, 0) scale(1.25); }
+  100% { transform: translate3d(10vw, 12vh, 0) scale(1); }
+}
+
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%);
+}
+
+[data-theme="dark"] .bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.075) 1px, transparent 1px);
+}
+
+#bgCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(15, 23, 42, 0.06) 100%);
+}
+
+[data-theme="dark"] .bg-vignette {
+  background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(2, 6, 23, 0.55) 100%);
+}
+
+.bg-stage.fx-off .aurora,
+.bg-stage.fx-off #bgCanvas {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.icon-btn-outline.active-fx {
+  border-color: var(--teal);
+  color: var(--teal);
 }
 
 .mono { font-family: var(--font-mono); }
@@ -107,8 +237,10 @@ html, body {
   top: 0;
   z-index: 40;
   height: 56px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
 
 .topbar-inner {
@@ -263,6 +395,8 @@ html, body {
 
 /* Page Container */
 .page {
+  position: relative;
+  z-index: 1;
   max-width: 1400px;
   margin: 0 auto;
   padding: 24px 24px 40px;
@@ -339,8 +473,10 @@ html, body {
 }
 
 .kpi-box {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   border-radius: var(--radius);
   padding: 16px 18px;
   box-shadow: var(--shadow-xs);
@@ -438,8 +574,10 @@ html, body {
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
   border-left: 3px solid var(--teal);
   border-radius: var(--radius-sm);
   padding: 11px 15px;
@@ -489,8 +627,10 @@ html, body {
 
 /* Panels */
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
   border-radius: var(--radius);
   padding: 20px;
   box-shadow: var(--shadow-xs);

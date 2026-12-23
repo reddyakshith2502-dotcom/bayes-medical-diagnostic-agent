@@ -13,6 +13,16 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+  <!-- Layered Crazy Interactive Background -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+    <div class="bg-grid"></div>
+    <canvas id="bgCanvas"></canvas>
+    <div class="bg-vignette"></div>
+  </div>
+
   <!-- Slim Enterprise Navigation Header -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -48,6 +58,10 @@
         <button id="openKeyModalBtn" class="btn btn-outline btn-sm" type="button">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/></svg>
           <span>API Key</span>
+        </button>
+
+        <button id="fxToggleBtn" class="icon-btn-outline active-fx" type="button" aria-label="Toggle animated background" title="Toggle interactive background FX">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
         </button>
 
         <button id="themeToggleBtn" class="icon-btn-outline" type="button" aria-label="Toggle color theme" title="Toggle light / dark mode">
